@@ -2,8 +2,6 @@ import tokenize
 import io
 from difflib import SequenceMatcher
 from preprocessing.cleaner import clean_code_from_string
-
-
 def tokenize_code(code):
     """
     Tokenizes Python code into a list of tokens (excluding comments, whitespace).
@@ -15,7 +13,7 @@ def tokenize_code(code):
             if tok.type not in (tokenize.COMMENT, tokenize.NL, tokenize.NEWLINE, tokenize.ENCODING):
                 tokens.append(tok.string)
     except tokenize.TokenError:
-        pass  # ignore invalid token errors
+        pass 
     return tokens
 
 def calculate_similarity(tokens1, tokens2):
@@ -38,9 +36,6 @@ def compare_files_lexically(file1_path, file2_path):
 
     similarity_ratio = calculate_similarity(tokens1, tokens2)
     return round(similarity_ratio * 100, 2)
-
-
-# For testing this file directly
 if __name__ == "__main__":
     file1 = "cleaned_output1.py"
     file2 = "cleaned_output2.py"

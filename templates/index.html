@@ -2,72 +2,119 @@
 <html lang="en">
 <head>
     <meta charset="UTF-8">
-    <title>Code Plagiarism Detector</title>
-    <style>
-        body {
-            font-family: Arial, sans-serif;
-            padding: 40px;
-            background-color: #f5f5f5;
-        }
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Code Plagiarism Evaluator</title>
+    
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/styles/atom-one-dark.min.css">
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/highlight.min.js"></script>
 
-        h1 {
-            text-align: center;
-            color: #333;
-        }
-
-        form {
-            background: white;
-            padding: 20px;
-            border-radius: 8px;
-            width: 400px;
-            margin: auto;
-            box-shadow: 0px 0px 10px rgba(0, 0, 0, 0.1);
-        }
-
-        input[type="file"] {
-            width: 100%;
-            margin-bottom: 15px;
-        }
-
-        button {
-            width: 100%;
-            padding: 10px;
-            font-size: 16px;
-            background-color: #007bff;
-            border: none;
-            color: white;
-            border-radius: 5px;
-            cursor: pointer;
-        }
-
-        button:hover {
-            background-color: #0056b3;
-        }
-
-        .footer {
-            text-align: center;
-            margin-top: 30px;
-            color: #777;
-        }
-    </style>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/styles.css') }}">
 </head>
-<body>
+<body class="bg-gray-50 text-gray-800 font-sans min-h-screen">
 
-<h1>Code Plagiarism Checker</h1>
+    <div class="max-w-7xl mx-auto px-4 py-8">
+        <header class="mb-10 text-center">
+            <h1 class="text-4xl font-extrabold text-indigo-600 mb-2">Code Plagiarism Evaluator</h1>
+            <p class="text-gray-500">Upload two source files to analyze structural and semantic similarities.</p>
+        </header>
 
-<form action="/" method="POST" enctype="multipart/form-data">
-    <label>Select First Code File:</label><br>
-    <input type="file" name="file1" required><br>
+        <div class="grid grid-cols-1 lg:grid-cols-3 gap-8">
+            <div class="bg-white p-6 rounded-xl shadow-sm border border-gray-100 h-fit">
+                <h2 class="text-xl font-bold mb-4">Upload Files</h2>
+                <form id="uploadForm">
+                    <div class="mb-4">
+                        <label class="block text-sm font-medium text-gray-700 mb-1">Source File 1</label>
+                        <input type="file" id="file1" name="file1" required
+                            class="w-full text-sm text-gray-500 file:mr-4 file:py-2 file:px-4 file:rounded-md file:border-0 file:text-sm file:font-semibold file:bg-indigo-50 file:text-indigo-700 hover:file:bg-indigo-100 transition">
+                    </div>
+                    <div class="mb-6">
+                        <label class="block text-sm font-medium text-gray-700 mb-1">Source File 2</label>
+                        <input type="file" id="file2" name="file2" required
+                            class="w-full text-sm text-gray-500 file:mr-4 file:py-2 file:px-4 file:rounded-md file:border-0 file:text-sm file:font-semibold file:bg-indigo-50 file:text-indigo-700 hover:file:bg-indigo-100 transition">
+                    </div>
+                    <button type="submit" id="submitBtn"
+                        class="w-full bg-indigo-600 text-white py-2 px-4 rounded-md font-medium hover:bg-indigo-700 transition flex justify-center items-center">
+                        <span id="btnText">Run Analysis</span>
+                        <svg id="loadingSpinner" class="hidden animate-spin ml-2 h-5 w-5 text-white" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
+                            <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+                            <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
+                        </svg>
+                    </button>
+                </form>
+            </div>
 
-    <label>Select Second Code File:</label><br>
-    <input type="file" name="file2" required><br>
+            <div id="resultsPanel" class="hidden lg:col-span-2 bg-white p-6 rounded-xl shadow-sm border border-gray-100">
+                <div class="flex justify-between items-center mb-6 border-b pb-2">
+                    <h2 class="text-xl font-bold">Analysis Report</h2>
+                    <button id="downloadPdfBtn" class="bg-gray-800 text-white text-sm px-4 py-2 rounded hover:bg-gray-700 transition hidden">
+                        📄 Download PDF
+                    </button>
+                </div>
+                
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-8 items-center">
+                    <div class="relative w-48 h-48 mx-auto">
+                        <canvas id="scoreChart"></canvas>
+                        <div class="absolute inset-0 flex flex-col items-center justify-center pointer-events-none mt-4">
+                            <span id="scoreText" class="text-3xl font-bold text-gray-800">0%</span>
+                            <span class="text-xs text-gray-500">Combined</span>
+                        </div>
+                    </div>
 
-    <button type="submit">Check Similarity</button>
-</form>
+                    <div class="space-y-5">
+                        <div>
+                            <div class="flex justify-between mb-1 text-sm font-medium">
+                                <span>Lexical Similarity (Structure)</span>
+                                <span id="lexicalText">0%</span>
+                            </div>
+                            <div class="w-full bg-gray-200 rounded-full h-2.5">
+                                <div id="lexicalBar" class="bg-blue-600 h-2.5 rounded-full transition-all duration-1000" style="width: 0%"></div>
+                            </div>
+                        </div>
+                        <div>
+                            <div class="flex justify-between mb-1 text-sm font-medium">
+                                <span>Semantic Similarity (Meaning)</span>
+                                <span id="semanticText">0%</span>
+                            </div>
+                            <div class="w-full bg-gray-200 rounded-full h-2.5">
+                                <div id="semanticBar" class="bg-purple-600 h-2.5 rounded-full transition-all duration-1000" style="width: 0%"></div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
 
-<div class="footer">
-    <p>&copy; 2025 Code Plagiarism Detector</p>
-</div>
+                <div class="mt-8 border-t pt-6">
+                    <h3 class="text-lg font-semibold mb-4 text-center">Similarity Profile Graph</h3>
+                    <div class="relative w-full max-w-md mx-auto h-64">
+                        <canvas id="radarChart"></canvas>
+                    </div>
+                </div>
+            </div>
+        </div>
 
+        <div id="codeViewer" class="hidden mt-8 bg-white rounded-xl shadow-sm border border-gray-100 overflow-hidden">
+            <div class="bg-gray-800 px-4 py-3 flex justify-between text-gray-300 text-sm font-mono">
+                <span id="labelFile1">File 1</span>
+                <span id="labelFile2">File 2</span>
+            </div>
+            <div class="bg-gray-700 px-4 py-1 text-xs text-gray-400 text-center border-b border-gray-600">
+                <span class="inline-block w-3 h-3 bg-red-500/30 rounded-full mr-1 align-middle"></span> 
+                Highlighted lines indicate an exact structural match (plagiarism).
+            </div>
+            <div class="grid grid-cols-2 gap-px bg-gray-700">
+                <div class="bg-[#282c34] p-4 overflow-x-auto custom-scrollbar">
+                    <pre><code id="codeBlock1" class="text-sm"></code></pre>
+                </div>
+                <div class="bg-[#282c34] p-4 overflow-x-auto custom-scrollbar">
+                    <pre><code id="codeBlock2" class="text-sm"></code></pre>
+                </div>
+            </div>
+        </div>
+
+    </div>
+
+    <script src="{{ url_for('static', filename='js/script.js') }}"></script>
 </body>
 </html>
